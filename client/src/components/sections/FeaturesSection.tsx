@@ -34,6 +34,8 @@ export default function FeaturesSection({ data }: { data: Record<string, any> })
                 <img
                   src={item.image}
                   alt={item.title || 'Team member'}
+                  loading="lazy"
+                  decoding="async"
                   className="block h-auto w-full object-contain"
                 />
               )}

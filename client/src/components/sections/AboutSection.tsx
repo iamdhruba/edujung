@@ -20,7 +20,15 @@ export default function AboutSection({ data }: { data: Record<string, any> }) {
           )}
         </div>
         <div className="order-1 md:order-2">
-          {image && <img src={image} alt={title} className="w-full rounded-lg shadow-lg" />}
+          {image && (
+            <img
+              src={image}
+              alt={title}
+              loading="lazy"
+              decoding="async"
+              className="w-full shadow-lg"
+            />
+          )}
         </div>
       </div>
     </section>

@@ -44,6 +44,8 @@ export default function UniversitiesSection({
                       <img
                         src={item.image}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
                         className="h-48 w-full object-cover"
                       />
                     )}

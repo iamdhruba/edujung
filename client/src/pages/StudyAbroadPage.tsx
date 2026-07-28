@@ -46,6 +46,8 @@ export default function StudyAbroadPage() {
                   <img
                     src={country.image}
                     alt={`Study in ${country.countryName}`}
+                    loading="lazy"
+                    decoding="async"
                     className="h-52 w-full object-cover"
                   />
                 ) : (

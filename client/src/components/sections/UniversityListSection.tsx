@@ -12,7 +12,15 @@ export default function UniversityListSection({ data }: { data: Record<string, a
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item: any, idx: number) => (
               <div key={idx} className="overflow-hidden border border-gray-200 bg-white shadow-sm transition hover:shadow-lg">
-                {item.image && <img src={item.image} alt={item.name} className="h-48 w-full object-cover" />}
+                {item.image && (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-48 w-full object-cover"
+                  />
+                )}
                 <div className="p-4">
                   <h3 className="text-lg font-bold text-green-900">{item.name}</h3>
                   <p className="text-sm text-gray-600">{item.country}</p>

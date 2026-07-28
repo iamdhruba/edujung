@@ -1,21 +1,25 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import HomePage from './pages/HomePage';
-import PageView from './pages/PageView';
-import AdminLoginPage from './pages/AdminLoginPage';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminPages from './pages/AdminPages';
-import AdminPageEditor from './pages/AdminPageEditor';
-import AdminStudyAbroad from './pages/AdminStudyAbroad';
-import AdminCountryUniversities from './pages/AdminCountryUniversities';
-import AdminSettings from './pages/AdminSettings';
-import AdminUsers from './pages/AdminUsers';
-import SignupPage from './pages/SignupPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import StudyAbroadPage from './pages/StudyAbroadPage';
-import NotFoundPage from './pages/NotFoundPage';
 import { useAuth } from './context/AuthContext';
+
+const PageView = lazy(() => import('./pages/PageView'));
+const StudyAbroadPage = lazy(() => import('./pages/StudyAbroadPage'));
+const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminPages = lazy(() => import('./pages/AdminPages'));
+const AdminPageEditor = lazy(() => import('./pages/AdminPageEditor'));
+const AdminStudyAbroad = lazy(() => import('./pages/AdminStudyAbroad'));
+const AdminCountryUniversities = lazy(
+  () => import('./pages/AdminCountryUniversities')
+);
+const AdminSettings = lazy(() => import('./pages/AdminSettings'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PrivateAdmin({ children }: { children: JSX.Element }) {
   const { isAuthenticated, isAdmin, isLoading } = useAuth();
@@ -32,7 +36,14 @@ function PrivateAdmin({ children }: { children: JSX.Element }) {
 
 function App() {
   return (
-    <Routes>
+    <Suspense
+      fallback={
+        <div className="flex min-h-[40vh] items-center justify-center bg-white text-sm font-semibold text-gray-500">
+          Loading...
+        </div>
+      }
+    >
+      <Routes>
       <Route path="/" element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="home" element={<HomePage />} />
@@ -120,7 +131,8 @@ function App() {
         }
       />
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }
 

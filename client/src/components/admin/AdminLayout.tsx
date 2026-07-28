@@ -1,5 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Slide, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import { useAuth } from '../../context/AuthContext';
 
 type IconName =
@@ -123,6 +125,18 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
+      <ToastContainer
+        position="top-right"
+        autoClose={700}
+        newestOnTop
+        closeOnClick
+        hideProgressBar
+        pauseOnFocusLoss={false}
+        pauseOnHover={false}
+        theme="light"
+        transition={Slide}
+        limit={3}
+      />
       {mobileOpen && (
         <button
           type="button"
