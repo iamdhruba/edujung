@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { createPage, deletePage, getPages } from '../api';
 import AdminLayout from '../components/admin/AdminLayout';
+import ToastFeedback from '../components/ToastFeedback';
 import { isStudyAbroadPage } from '../constants/navigation';
 import { useStudyAbroad } from '../context/StudyAbroadContext';
 import type { Page } from '../types';
@@ -152,17 +153,7 @@ export default function AdminStudyAbroad() {
       title="Study Abroad"
       description="Manage destination pages and the universities shown for each country."
     >
-      {message && (
-        <div
-          className={`mb-6 border-l-4 p-4 text-sm ${
-            messageType === 'success'
-              ? 'border-green-600 bg-green-50 text-green-800'
-              : 'border-red-600 bg-red-50 text-red-700'
-          }`}
-        >
-          {message}
-        </div>
-      )}
+      <ToastFeedback message={message} type={messageType} />
 
       <section className="border border-gray-200 bg-white">
         <div className="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-4">

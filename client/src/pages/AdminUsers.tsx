@@ -7,6 +7,7 @@ import {
   type UserRole,
 } from '../api';
 import AdminLayout from '../components/admin/AdminLayout';
+import ToastFeedback from '../components/ToastFeedback';
 import { useAuth } from '../context/AuthContext';
 
 function formatDate(value?: string) {
@@ -78,17 +79,7 @@ export default function AdminUsers() {
       title="User records"
       description="Review registered accounts and control administrative access."
     >
-      {message && (
-        <div
-          className={`mb-5 border-l-4 p-4 text-sm ${
-            messageType === 'success'
-              ? 'border-green-600 bg-green-50 text-green-800'
-              : 'border-red-600 bg-red-50 text-red-700'
-          }`}
-        >
-          {message}
-        </div>
-      )}
+      <ToastFeedback message={message} type={messageType} />
 
       <section className="border border-gray-200 bg-white">
         <div className="border-b border-gray-200 px-5 py-4">
