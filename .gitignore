@@ -20,3 +20,9 @@ uploads
 .idea
 *.log
 .agents
+
+# Deployment tools
+.vercel
+
+# Local environment overrides
+*.local

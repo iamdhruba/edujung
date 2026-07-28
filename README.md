@@ -72,42 +72,68 @@ Open http://localhost:5173/admin to access the admin dashboard.
 
 > **Note:** If you see "Failed to load page", make sure MongoDB is running and the server is started as shown above.
 
-## Production Deployment
+## Vercel + Render Deployment
 
-The production server hosts both the API and the compiled React site:
+The repository includes:
 
-```bash
-npm install
-npm run build
-npm run seed
-npm start
-```
+- `vercel.json` for the Vite frontend and SPA deep-link routing.
+- `render.yaml` for the Express API, database seeding, and health checks.
 
-Configure these variables in the hosting provider's environment settings:
+### 1. Deploy the API on Render
+
+In Render, create a **Blueprint** from this GitHub repository. Render detects
+`render.yaml` and creates the `edujung-api` web service.
+
+Enter these values when Render asks for environment variables:
 
 ```dotenv
-NODE_ENV=production
 MONGODB_URI=mongodb+srv://USER:PASSWORD@HOST/?retryWrites=true&w=majority
-MONGODB_DB=edujung
-JWT_SECRET=use-a-long-random-secret
+CORS_ORIGIN=https://your-vercel-project.vercel.app
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=use-a-strong-password
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-RESEND_API_KEY=
+CLOUDINARY_CLOUD_NAME=your-cloud-name
+CLOUDINARY_API_KEY=your-api-key
+CLOUDINARY_API_SECRET=your-api-secret
+RESEND_API_KEY=your-resend-key
 RESEND_FROM_EMAIL=noreply@your-verified-domain.com
 RESEND_TO_EMAIL=info@example.com
 ```
 
-The hosting provider should supply `PORT`; the app defaults to `5000` when it
-does not. Leave `CORS_ORIGIN` blank for the combined deployment. If the frontend
-is hosted separately, set `CORS_ORIGIN` to its public URL (multiple values can be
-comma-separated) and set `VITE_API_BASE` during the client build to the API URL
-ending in `/api`.
+`JWT_SECRET` is generated securely by Render. The start command seeds a new
+database idempotently before starting the API. Render supplies `PORT`
+automatically.
 
-Run `npm run seed` once for a new database, then remove `ADMIN_PASSWORD` from the
-runtime environment if it is no longer needed. Never commit `server/.env`.
+After deployment, confirm that this URL returns JSON:
+
+```text
+https://your-render-service.onrender.com/api/health
+```
+
+### 2. Deploy the frontend on Vercel
+
+Import the same GitHub repository into Vercel and keep the project root as the
+repository root. `vercel.json` supplies the install command, build command,
+output folder, and SPA rewrite.
+
+Add this Vercel environment variable for Production, Preview, and Development:
+
+```dotenv
+VITE_API_BASE=https://your-render-service.onrender.com/api
+```
+
+Deploy the Vercel project. If its final public URL differs from the value entered
+for `CORS_ORIGIN`, update `CORS_ORIGIN` in Render and redeploy the API. Multiple
+exact frontend URLs can be comma-separated.
+
+### 3. Production checks
+
+- Open the Vercel homepage and a direct route such as `/about`.
+- Log in at `/admin/login`.
+- Save a page edit and upload an image.
+- Submit the contact form and verify the configured inbox.
+
+Cloudinary is required for durable image uploads on Render because its local
+filesystem is not persistent. Never commit `server/.env`.
 
 ## Admin Dashboard
 

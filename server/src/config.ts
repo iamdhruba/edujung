@@ -16,6 +16,10 @@ const mongodbUri =
 const jwtSecret =
   process.env.JWT_SECRET || (isProduction ? '' : 'dev-secret-change-me');
 const port = Number.parseInt(process.env.PORT || '5000', 10);
+const corsOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/$/, ''))
+  .filter(Boolean);
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT must be a valid number between 1 and 65535');
@@ -35,6 +39,12 @@ if (!jwtSecret) {
   throw new Error('JWT_SECRET is required in production');
 }
 
+if (isProduction && corsOrigins.length === 0) {
+  throw new Error(
+    'CORS_ORIGIN is required in production; set it to the Vercel frontend URL'
+  );
+}
+
 export const config = {
   nodeEnv,
   isProduction,
@@ -42,10 +52,7 @@ export const config = {
   mongodbUri,
   mongodbDb: process.env.MONGODB_DB || 'edujung',
   jwtSecret,
-  corsOrigins: (process.env.CORS_ORIGIN || '')
-    .split(',')
-    .map((origin) => origin.trim().replace(/\/$/, ''))
-    .filter(Boolean),
+  corsOrigins,
   uploadsDir: path.join(serverRoot, 'uploads'),
   clientDistDir: path.resolve(serverRoot, '..', 'client', 'dist'),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@edujung.com',

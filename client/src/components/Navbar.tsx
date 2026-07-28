@@ -59,9 +59,8 @@ export default function Navbar() {
             <Link
               key={link.to}
               to={link.to}
-              className={`text-sm font-semibold uppercase tracking-wide transition hover:text-green-600 ${
-                pathname === link.to ? 'text-green-600' : 'text-gray-700'
-              }`}
+              className={`text-sm font-semibold uppercase tracking-wide transition hover:text-green-600 ${pathname === link.to ? 'text-green-600' : 'text-gray-700'
+                }`}
             >
               {link.label}
             </Link>
@@ -124,11 +123,10 @@ export default function Navbar() {
                 key={link.to}
                 to={link.to}
                 onClick={() => setOpen(false)}
-                className={`block px-3 py-2.5 text-sm font-semibold uppercase ${
-                  pathname === link.to
-                    ? 'bg-green-100 text-green-900'
-                    : 'text-gray-700 hover:bg-gray-50 hover:text-green-600'
-                }`}
+                className={`block px-3 py-2.5 text-sm font-semibold uppercase ${pathname === link.to
+                  ? 'bg-green-100 text-green-900'
+                  : 'text-gray-700 hover:bg-gray-50 hover:text-green-600'
+                  }`}
               >
                 {link.label}
               </Link>
