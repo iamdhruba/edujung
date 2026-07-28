@@ -1,0 +1,15 @@
+{
+  "name": "edujung-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EduJung Co. Ltd. website monorepo",
+  "scripts": {
+    "postinstall": "npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "seed": "npm --prefix server run seed"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
