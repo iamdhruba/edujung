@@ -10,6 +10,11 @@ async function seed() {
 
   const existing = await AdminUser.findOne({ email: config.adminEmail });
   if (!existing) {
+    if (config.isProduction && config.adminPassword.length < 12) {
+      throw new Error(
+        'No admin account exists yet. Set ADMIN_PASSWORD in Render to a secure password of at least 12 characters for the first deployment.'
+      );
+    }
     const hash = await bcrypt.hash(config.adminPassword, 12);
     await AdminUser.create({
       name: 'EduJung Administrator',

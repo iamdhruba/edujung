@@ -50,12 +50,6 @@ if (isProduction && jwtSecret.length < 32) {
   throw new Error('JWT_SECRET must be at least 32 characters in production');
 }
 
-if (isProduction && adminPassword.length < 12) {
-  throw new Error(
-    'ADMIN_PASSWORD is required and must be at least 12 characters in production'
-  );
-}
-
 if (isProduction && corsOrigins.length === 0) {
   throw new Error(
     'CORS_ORIGIN is required in production; set it to the Vercel frontend URL'
