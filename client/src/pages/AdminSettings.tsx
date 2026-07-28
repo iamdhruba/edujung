@@ -110,11 +110,17 @@ export default function AdminSettings() {
                   />
                 ) : (
                   <input
-                    type={key === 'email' ? 'email' : 'text'}
+                    type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'}
                     value={settings[key as keyof SiteSettings] as string}
                     onChange={(event) => setField(key as keyof SiteSettings, event.target.value as any)}
+                    placeholder={key === 'phone' ? '+977 98XXXXXXXX' : undefined}
                     className="w-full border border-gray-300 px-3 py-2 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
                   />
+                )}
+                {key === 'phone' && (
+                  <span className="mt-1.5 block text-xs text-gray-500">
+                    Use the international format. This number is used by the Schedule a Call button.
+                  </span>
                 )}
               </label>
             ))}

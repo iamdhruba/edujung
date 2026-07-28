@@ -2,7 +2,15 @@ import { ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-type IconName = 'dashboard' | 'pages' | 'settings' | 'site' | 'logout' | 'menu';
+type IconName =
+  | 'dashboard'
+  | 'pages'
+  | 'study'
+  | 'users'
+  | 'settings'
+  | 'site'
+  | 'logout'
+  | 'menu';
 
 function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: string }) {
   const paths: Record<IconName, ReactNode> = {
@@ -19,6 +27,19 @@ function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: str
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
         <path d="M14 2v6h6" />
         <path d="M8 13h8M8 17h8" />
+      </>
+    ),
+    study: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+      </>
+    ),
+    users: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
       </>
     ),
     settings: (
@@ -71,7 +92,9 @@ export default function AdminLayout({
   actions,
   children,
 }: AdminLayoutProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('edujung_admin_sidebar_collapsed') === 'true',
+  );
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -80,12 +103,22 @@ export default function AdminLayout({
   const navItems = [
     { to: '/admin', label: 'Dashboard', icon: 'dashboard' as IconName },
     { to: '/admin/pages', label: 'Pages', icon: 'pages' as IconName },
+    { to: '/admin/study-abroad', label: 'Study Abroad', icon: 'study' as IconName },
+    { to: '/admin/users', label: 'User Records', icon: 'users' as IconName },
     { to: '/admin/settings', label: 'Site Settings', icon: 'settings' as IconName },
   ];
 
   const handleLogout = () => {
     logout();
-    navigate('/admin/login');
+    navigate('/login');
+  };
+
+  const toggleSidebar = () => {
+    setCollapsed((value) => {
+      const nextValue = !value;
+      localStorage.setItem('edujung_admin_sidebar_collapsed', String(nextValue));
+      return nextValue;
+    });
   };
 
   return (
@@ -107,12 +140,10 @@ export default function AdminLayout({
         <div className="flex h-20 items-center border-b border-white/10 px-5">
           <Link to="/" className="flex min-w-0 items-center gap-3">
             <img src="/logo.png" alt="" className="h-11 w-11 shrink-0 object-contain" />
-            {!collapsed && (
-              <div className="min-w-0">
+            <div className={`min-w-0 ${collapsed ? 'lg:hidden' : ''}`}>
                 <p className="truncate font-bold">EduJung</p>
                 <p className="text-xs text-white/50">Content Admin</p>
-              </div>
-            )}
+            </div>
           </Link>
         </div>
 
@@ -137,23 +168,43 @@ export default function AdminLayout({
                 }`}
               >
                 <Icon name={item.icon} className="h-5 w-5 shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
+                <span className={collapsed ? 'lg:hidden' : ''}>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
         <div className="space-y-1 border-t border-white/10 p-3">
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden w-full items-center gap-3 px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white lg:flex"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`h-5 w-5 shrink-0 transition-transform ${collapsed ? 'rotate-180' : ''}`}
+            >
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            {!collapsed && <span>Collapse sidebar</span>}
+          </button>
+          <Link
+            to="/"
             title={collapsed ? 'View website' : undefined}
             className="flex items-center gap-3 px-3 py-3 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
           >
             <Icon name="site" className="h-5 w-5 shrink-0" />
-            {!collapsed && <span>View website</span>}
-          </a>
+            <span className={collapsed ? 'lg:hidden' : ''}>View website</span>
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
@@ -161,7 +212,7 @@ export default function AdminLayout({
             className="flex w-full items-center gap-3 px-3 py-3 text-sm text-white/70 transition hover:bg-red-600 hover:text-white"
           >
             <Icon name="logout" className="h-5 w-5 shrink-0" />
-            {!collapsed && <span>Log out</span>}
+            <span className={collapsed ? 'lg:hidden' : ''}>Log out</span>
           </button>
         </div>
       </aside>
@@ -176,23 +227,6 @@ export default function AdminLayout({
               aria-label="Open sidebar"
             >
               <Icon name="menu" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCollapsed((value) => !value)}
-              className="hidden border border-gray-300 p-2 text-gray-700 hover:bg-gray-50 lg:block"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className={`h-5 w-5 transition-transform ${collapsed ? 'rotate-180' : ''}`}
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
             </button>
             <div className="min-w-0 flex-1">
               <h1 className="truncate text-xl font-bold text-gray-900 sm:text-2xl">{title}</h1>

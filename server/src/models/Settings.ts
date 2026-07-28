@@ -9,6 +9,8 @@ export interface ISettings extends Document {
   hours: string;
   socialLinks: { platform: string; url: string }[];
   footerColumns: { title: string; items: { label: string; url?: string }[] }[];
+  countriesInitialized: boolean;
+  universitiesInitialized: boolean;
 }
 
 const SettingsSchema = new Schema<ISettings>(
@@ -21,6 +23,8 @@ const SettingsSchema = new Schema<ISettings>(
     hours: { type: String, default: 'Sunday - Friday: 9:00 AM - 6:00 PM' },
     socialLinks: { type: [Object], default: [] },
     footerColumns: { type: [Object], default: [] },
+    countriesInitialized: { type: Boolean, default: false },
+    universitiesInitialized: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

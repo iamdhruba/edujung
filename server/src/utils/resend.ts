@@ -40,3 +40,41 @@ export async function sendContactEmail({
 
   return data;
 }
+
+export async function sendPasswordResetEmail({
+  email,
+  name,
+  resetUrl,
+}: {
+  email: string;
+  name: string;
+  resetUrl: string;
+}) {
+  if (!resend) {
+    throw new Error('RESEND_API_KEY is not configured');
+  }
+
+  const { data, error } = await resend.emails.send({
+    from: config.resendFromEmail,
+    to: email,
+    subject: 'Reset your EduJung password',
+    text: [
+      `Hello ${name},`,
+      '',
+      'Use the link below to reset your EduJung password. It expires in one hour.',
+      resetUrl,
+      '',
+      'If you did not request this change, you can ignore this email.',
+    ].join('\n'),
+  });
+
+  if (error) {
+    throw new Error(`Resend rejected the password reset email: ${error.message}`);
+  }
+
+  if (!data) {
+    throw new Error('Resend did not return an email ID');
+  }
+
+  return data;
+}

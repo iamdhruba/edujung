@@ -47,7 +47,8 @@ Copy `server/.env.example` to `server/.env` and fill in your values.
 npm run seed --prefix server
 ```
 
-Default admin: `admin@edujung.com` / `admin123`
+Development admin: `admin@edujung.com` / `Admin1234`. Set a unique
+`ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` before deploying.
 
 ### 4. Run development servers
 
@@ -91,7 +92,7 @@ MONGODB_URI=mongodb+srv://USER:PASSWORD@HOST/?retryWrites=true&w=majority
 CORS_ORIGIN=https://your-vercel-project.vercel.app
 FRONTEND_URL=https://your-vercel-project.vercel.app
 ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=use-a-strong-password
+ADMIN_PASSWORD=use-a-unique-password-with-at-least-12-characters
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-api-key
 CLOUDINARY_API_SECRET=your-api-secret
@@ -138,4 +139,8 @@ filesystem is not persistent. Never commit `server/.env`.
 
 ## Admin Dashboard
 
-Login at `/admin/login`. From the dashboard you can edit every page and all content sections. Images can be uploaded to Cloudinary when credentials are provided; otherwise they are stored locally in the `uploads` folder.
+Login at `/login`. From the dashboard you can edit every page and all content
+sections, review registered users, and manage roles. New signups receive the
+`user` role and cannot access administration features. Images can be uploaded to
+Cloudinary when credentials are provided; otherwise they are stored locally in
+the `uploads` folder.

@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSettings } from '../context/SettingsContext';
+import { useStudyAbroad } from '../context/StudyAbroadContext';
+import BrandName from './BrandName';
 
 const defaultColumns = [
   {
@@ -25,7 +27,7 @@ const defaultColumns = [
     title: 'QUICK LINKS',
     items: [
       { label: 'Our Services', url: '/services' },
-      { label: 'Study Destinations', url: '/universities' },
+      { label: 'Study Destinations', url: '/study-abroad' },
       { label: 'Contact Us', url: '/contact' },
     ],
   },
@@ -35,25 +37,58 @@ function FooterLink({ item }: { item: { label: string; url?: string } }) {
   const className =
     'inline-block text-white/75 transition hover:translate-x-0.5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600';
 
-  if (!item.url) return <span className="text-white/75">{item.label}</span>;
+  const url = /^study destinations?$/i.test(item.label.trim())
+    ? '/study-abroad'
+    : item.url;
 
-  if (item.url.startsWith('/')) {
+  if (!url) return <span className="text-white/75">{item.label}</span>;
+
+  if (url.startsWith('/')) {
     return (
-      <Link to={item.url} className={className}>
+      <Link to={url} className={className}>
         {item.label}
       </Link>
     );
   }
 
   return (
-    <a href={item.url} className={className}>
+    <a href={url} className={className}>
       {item.label}
     </a>
   );
 }
 
 export default function Footer() {
-  const { settings } = useSettings();
+  const {
+    settings,
+    loading: settingsLoading,
+    error: settingsError,
+  } = useSettings();
+  const {
+    countries: countryLinks,
+    loading: countriesLoading,
+    error: countriesError,
+  } = useStudyAbroad();
+
+  if (settingsError) {
+    return (
+      <footer className="bg-[#071a12] py-10 text-center text-white">
+        <p className="font-semibold">Something went wrong.</p>
+        <p className="mt-2 text-sm text-white/65">
+          Website information could not be loaded.
+        </p>
+      </footer>
+    );
+  }
+
+  if (settingsLoading || !settings) {
+    return (
+      <footer className="bg-[#071a12] py-10 text-center text-sm text-white/65">
+        Loading website information...
+      </footer>
+    );
+  }
+
   const siteName = settings?.siteName || 'EduJung Co. Ltd.';
   const columns = settings?.footerColumns?.length
     ? settings.footerColumns
@@ -71,7 +106,7 @@ export default function Footer() {
           <Link
             to="/"
             aria-label={`${siteName} home`}
-            className="inline-flex w-fit items-center gap-4 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+            className="inline-flex w-fit items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
           >
             <img
               src={settings?.logo || '/logo.png'}
@@ -79,9 +114,10 @@ export default function Footer() {
               className="h-16 w-auto object-contain sm:h-20"
             />
             <div>
-              <p className="text-xl font-bold tracking-tight sm:text-2xl">
-                {siteName}
-              </p>
+              <BrandName
+                name={siteName}
+                className="block text-xl font-bold tracking-tight sm:text-2xl"
+              />
               <p className="mt-1 text-sm text-white/65">
                 Expert guidance for your study-abroad journey
               </p>
@@ -90,13 +126,13 @@ export default function Footer() {
 
           <Link
             to="/contact"
-            className="w-fit rounded-md bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="w-fit bg-green-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-green-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             Start your journey
           </Link>
         </div>
 
-        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {columns.slice(0, 3).map((column) => (
             <section key={column.title}>
               <h2 className="mb-4 text-sm font-bold tracking-wider text-green-300">
@@ -111,6 +147,43 @@ export default function Footer() {
               </ul>
             </section>
           ))}
+
+          <section>
+            <Link
+              to="/study-abroad"
+              className="mb-4 inline-block text-sm font-bold tracking-wider text-green-300 hover:text-white"
+            >
+              STUDY ABROAD
+            </Link>
+            <ul className="space-y-2.5 text-sm leading-6">
+              <li>
+                <Link
+                  to="/study-abroad"
+                  className="inline-block font-semibold text-green-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                >
+                  Study Destinations
+                </Link>
+              </li>
+              {countriesLoading ? (
+                <li className="text-white/60">Loading destinations...</li>
+              ) : countriesError ? (
+                <li className="text-white/60">Something went wrong.</li>
+              ) : countryLinks.length === 0 ? (
+                <li className="text-white/60">No destinations available.</li>
+              ) : (
+                countryLinks.map((link) => (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      className="inline-block text-white/75 transition hover:translate-x-0.5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))
+              )}
+            </ul>
+          </section>
 
           <section>
             <h2 className="mb-4 text-sm font-bold tracking-wider text-green-300">
@@ -139,7 +212,7 @@ export default function Footer() {
                     href={social.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold capitalize text-white/80 transition hover:border-green-300 hover:text-green-300"
+                    className="border border-white/20 px-3 py-1.5 text-xs font-semibold capitalize text-white/80 transition hover:border-green-300 hover:text-green-300"
                   >
                     {social.platform}
                   </a>

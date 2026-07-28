@@ -15,6 +15,8 @@ const mongodbUri =
   (isProduction ? '' : 'mongodb://127.0.0.1:27017/edujung');
 const jwtSecret =
   process.env.JWT_SECRET || (isProduction ? '' : 'dev-secret-change-me');
+const adminPassword =
+  process.env.ADMIN_PASSWORD || (isProduction ? '' : 'Admin1234');
 const port = Number.parseInt(process.env.PORT || '5000', 10);
 const corsOrigins = (process.env.CORS_ORIGIN || '')
   .split(',')
@@ -44,6 +46,16 @@ if (!jwtSecret) {
   throw new Error('JWT_SECRET is required in production');
 }
 
+if (isProduction && jwtSecret.length < 32) {
+  throw new Error('JWT_SECRET must be at least 32 characters in production');
+}
+
+if (isProduction && adminPassword.length < 12) {
+  throw new Error(
+    'ADMIN_PASSWORD is required and must be at least 12 characters in production'
+  );
+}
+
 if (isProduction && corsOrigins.length === 0) {
   throw new Error(
     'CORS_ORIGIN is required in production; set it to the Vercel frontend URL'
@@ -66,7 +78,7 @@ export const config = {
   uploadsDir: path.join(serverRoot, 'uploads'),
   clientDistDir: path.resolve(serverRoot, '..', 'client', 'dist'),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@edujung.com',
-  adminPassword: process.env.ADMIN_PASSWORD || 'admin123',
+  adminPassword,
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     apiKey: process.env.CLOUDINARY_API_KEY || '',

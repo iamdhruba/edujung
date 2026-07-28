@@ -10,9 +10,28 @@ async function seed() {
 
   const existing = await AdminUser.findOne({ email: config.adminEmail });
   if (!existing) {
-    const hash = await bcrypt.hash(config.adminPassword, 10);
-    await AdminUser.create({ email: config.adminEmail, passwordHash: hash, role: 'admin' });
+    const hash = await bcrypt.hash(config.adminPassword, 12);
+    await AdminUser.create({
+      name: 'EduJung Administrator',
+      email: config.adminEmail,
+      passwordHash: hash,
+      role: 'superadmin',
+    });
     console.log('Admin user created:', config.adminEmail);
+  } else {
+    let changed = false;
+    if (!existing.name) {
+      existing.name = 'EduJung Administrator';
+      changed = true;
+    }
+    if (existing.role !== 'superadmin') {
+      existing.role = 'superadmin';
+      changed = true;
+    }
+    if (changed) {
+      await existing.save();
+      console.log('Configured admin account upgraded to superadmin');
+    }
   }
 
   const settingsExist = await Settings.findOne();
@@ -192,7 +211,7 @@ async function seed() {
 
   await createPage('team', 'Our Team', [
     { type: 'pageHero', data: { title: 'Our Team', subtitle: 'Meet the Experts', backgroundImage: 'https://i.pinimg.com/736x/18/06/43/1806438b343308b261f3765342deaa74.jpg' } },
-    { type: 'features', data: { title: 'Leadership', items: [{ title: 'Director', description: 'Guiding the vision of EduJung with years of experience in education consultancy.' }, { title: 'Senior Counselors', description: 'Expert counselors dedicated to helping students achieve their academic dreams.' }, { title: 'Visa Experts', description: 'Professional visa consultants with a high success rate.' }] } },
+    { type: 'features', data: { title: 'Leadership', items: [{ title: 'Director', description: 'Guiding the vision of EduJung with years of experience in education consultancy.', image: '' }, { title: 'Senior Counselors', description: 'Expert counselors dedicated to helping students achieve their academic dreams.', image: '' }, { title: 'Visa Experts', description: 'Professional visa consultants with a high success rate.', image: '' }] } },
   ]);
 
   await createPage('contact', 'Contact Us', [
@@ -239,12 +258,78 @@ async function seed() {
     },
   ];
 
-  for (const cp of countryPages) {
-    await createPage(cp.slug, cp.title, [
-      { type: 'pageHero', data: { title: cp.title, subtitle: 'Explore Your Options', backgroundImage: 'https://i.pinimg.com/736x/18/06/43/1806438b343308b261f3765342deaa74.jpg' } },
-      { type: 'richText', data: { content: cp.content } },
-      { type: 'features', data: { title: `Why ${cp.title.replace('Study in ', '')}?`, items: cp.items } },
-    ]);
+  const seedSettings = await Settings.findOne();
+  if (seedSettings && !seedSettings.countriesInitialized) {
+    for (const cp of countryPages) {
+      await createPage(cp.slug, cp.title, [
+        { type: 'pageHero', data: { title: cp.title, subtitle: 'Explore Your Options', backgroundImage: 'https://i.pinimg.com/736x/18/06/43/1806438b343308b261f3765342deaa74.jpg' } },
+        { type: 'richText', data: { content: cp.content } },
+        { type: 'features', data: { title: `Why ${cp.title.replace('Study in ', '')}?`, items: cp.items } },
+      ]);
+    }
+    seedSettings.countriesInitialized = true;
+    await seedSettings.save();
+  }
+
+  const countryMetadata = [
+    { slug: 'america', countryName: 'USA', aliases: ['USA', 'United States', 'United States of America', 'United State Of America'] },
+    { slug: 'uk', countryName: 'UK', aliases: ['UK', 'United Kingdom', 'Great Britain'] },
+    { slug: 'canada', countryName: 'Canada', aliases: ['Canada'] },
+    { slug: 'australia', countryName: 'Australia', aliases: ['Australia'] },
+    { slug: 'japan', countryName: 'Japan', aliases: ['Japan'] },
+    { slug: 'south-korea', countryName: 'South Korea', aliases: ['South Korea', 'Korea', 'Republic of Korea'] },
+  ];
+
+  for (const country of countryMetadata) {
+    await Page.updateOne(
+      { slug: country.slug },
+      {
+        $set: {
+          category: 'study-abroad',
+          countryName: country.countryName,
+          countryAliases: country.aliases,
+        },
+      }
+    );
+  }
+
+  const universitiesPage = await Page.findOne({ slug: 'universities' });
+  const universitySection = universitiesPage?.sections.find(
+    (section) => section.type === 'universityList'
+  );
+  const starterUniversities = [
+    { name: 'University of Toronto', country: 'Canada', image: '' },
+    { name: 'University of British Columbia', country: 'Canada', image: '' },
+    { name: 'McGill University', country: 'Canada', image: '' },
+    { name: 'University of Tokyo', country: 'Japan', image: '' },
+    { name: 'Kyoto University', country: 'Japan', image: '' },
+    { name: 'Osaka University', country: 'Japan', image: '' },
+  ];
+
+  if (
+    seedSettings &&
+    !seedSettings.universitiesInitialized &&
+    universitiesPage &&
+    universitySection
+  ) {
+    const items = Array.isArray(universitySection.data?.items)
+      ? universitySection.data.items
+      : [];
+    const existingNames = new Set(
+      items.map((item: { name?: string }) => String(item.name || '').trim().toLowerCase())
+    );
+    const missingUniversities = starterUniversities.filter(
+      (university) => !existingNames.has(university.name.toLowerCase())
+    );
+
+    if (missingUniversities.length > 0) {
+      universitySection.data.items = [...items, ...missingUniversities];
+      universitiesPage.markModified('sections');
+      await universitiesPage.save();
+      console.log('Missing country universities added');
+    }
+    seedSettings.universitiesInitialized = true;
+    await seedSettings.save();
   }
 
   console.log('Seeding complete');

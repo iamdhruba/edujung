@@ -10,11 +10,22 @@ import pagesRoutes from './routes/pages';
 import uploadsRoutes from './routes/uploads';
 import contactRoutes from './routes/contact';
 import settingsRoutes from './routes/settings';
+import usersRoutes from './routes/users';
 
 const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=()'
+  );
+  next();
+});
 
 app.use(
   cors({
@@ -52,6 +63,7 @@ app.use('/api/pages', pagesRoutes);
 app.use('/api/uploads', uploadsRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/users', usersRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', environment: config.nodeEnv });

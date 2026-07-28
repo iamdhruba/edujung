@@ -10,6 +10,9 @@ export interface IPage extends Document {
   slug: string;
   title: string;
   metaDescription?: string;
+  category?: string;
+  countryName?: string;
+  countryAliases?: string[];
   order: number;
   isVisible: boolean;
   sections: Section[];
@@ -28,6 +31,9 @@ const PageSchema = new Schema<IPage>(
     slug: { type: String, required: true, unique: true, index: true },
     title: { type: String, required: true },
     metaDescription: { type: String },
+    category: { type: String, default: '' },
+    countryName: { type: String, default: '' },
+    countryAliases: { type: [String], default: [] },
     order: { type: Number, default: 0 },
     isVisible: { type: Boolean, default: true },
     sections: { type: [SectionSchema], default: [] },

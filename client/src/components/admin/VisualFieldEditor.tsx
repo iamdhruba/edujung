@@ -56,11 +56,13 @@ function ImageEditor({
     <div>
       <label className="mb-1.5 block text-sm font-semibold text-gray-700">{humanize(label)}</label>
       {value && (
-        <img
-          src={value}
-          alt=""
-          className="mb-3 h-32 w-full border border-gray-200 bg-gray-50 object-cover"
-        />
+        <div className="mb-3 flex h-48 w-full items-center justify-center border border-gray-200 bg-white p-3">
+          <img
+            src={value}
+            alt=""
+            className="h-full w-full object-contain object-center"
+          />
+        </div>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <input

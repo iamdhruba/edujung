@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import Settings from '../models/Settings';
-import { requireAuth } from '../middleware/auth';
+import { requireAdminAuth } from '../middleware/auth';
 
 const router = Router();
 
@@ -18,7 +18,7 @@ router.get('/', async (_req, res) => {
   }
 });
 
-router.put('/', requireAuth, async (req, res) => {
+router.put('/', ...requireAdminAuth, async (req, res) => {
   try {
     const existing = await Settings.findOne();
     if (!existing) {

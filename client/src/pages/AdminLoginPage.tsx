@@ -1,96 +1,106 @@
+import axios from 'axios';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { loginAdmin } from '../api';
+import { Link, useNavigate } from 'react-router-dom';
+import { loginAccount } from '../api';
+import AuthShell from '../components/auth/AuthShell';
+import PasswordField from '../components/auth/PasswordField';
 import { useAuth } from '../context/AuthContext';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isAuthenticated) navigate('/admin', { replace: true });
-  }, [isAuthenticated, navigate]);
+    if (isAuthenticated) {
+      navigate(isAdmin ? '/admin' : '/', { replace: true });
+    }
+  }, [isAuthenticated, isAdmin, navigate]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     setIsLoading(true);
     try {
-      const data = await loginAdmin(email.trim(), password);
-      login(data.token);
-      navigate('/admin');
-    } catch {
-      setError('Invalid email or password.');
+      const data = await loginAccount(email.trim(), password);
+      login(data.token, data.user);
+      navigate(
+        data.user.role === 'admin' || data.user.role === 'superadmin'
+          ? '/admin'
+          : '/'
+      );
+    } catch (requestError) {
+      setError(
+        axios.isAxiosError(requestError)
+          ? requestError.response?.data?.error || 'Login failed.'
+          : 'Login failed.'
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-10">
-      <div className="w-full max-w-md border border-gray-200 bg-white p-7 shadow-lg sm:p-9">
-        <div className="mb-8 text-center">
-          <img src="/logo.png" alt="EduJung Co. Ltd." className="mx-auto h-20 w-auto" />
-          <h1 className="mt-4 text-2xl font-bold text-green-900">Admin Login</h1>
-          <p className="mt-2 text-sm text-gray-500">Enter your credentials to continue.</p>
+    <AuthShell title="Login" subtitle="Enter your account details to continue.">
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 border-l-4 border-red-600 bg-red-50 p-3 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <label className="block">
+          <span className="mb-2 block text-sm font-semibold text-gray-700">
+            Email address
+          </span>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            placeholder="you@example.com"
+            className="w-full border border-gray-300 bg-white px-4 py-3 outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
+            required
+          />
+        </label>
+
+        <PasswordField
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="current-password"
+          placeholder="Enter your password"
+        />
+
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <Link
+            to="/forgot-password"
+            className="font-semibold text-green-700 hover:text-green-900"
+          >
+            Forgot password?
+          </Link>
+          <Link
+            to="/signup"
+            className="font-semibold text-green-700 hover:text-green-900"
+          >
+            Create account
+          </Link>
         </div>
 
-        {error && (
-          <div role="alert" className="mb-5 border-l-4 border-red-600 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-gray-700">Email address</span>
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="email"
-              placeholder="admin@example.com"
-              className="w-full border border-gray-300 bg-white px-4 py-3 outline-none focus:border-green-600 focus:ring-1 focus:ring-green-600"
-              required
-            />
-          </label>
-
-          <label className="block">
-            <span className="mb-2 block text-sm font-semibold text-gray-700">Password</span>
-            <div className="flex border border-gray-300 bg-white focus-within:border-green-600 focus-within:ring-1 focus-within:ring-green-600">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                className="min-w-0 flex-1 border-0 bg-transparent px-4 py-3 outline-none"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                className="border-l border-gray-200 px-4 text-sm font-semibold text-gray-600 hover:bg-gray-50"
-              >
-                {showPassword ? 'Hide' : 'Show'}
-              </button>
-            </div>
-          </label>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-green-600 px-5 py-3 font-semibold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isLoading ? 'Signing in...' : 'Login'}
-          </button>
-        </form>
-      </div>
-    </main>
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="w-full bg-green-600 px-5 py-3 font-semibold text-white hover:bg-green-900 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isLoading ? 'Signing in...' : 'Login'}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

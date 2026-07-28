@@ -36,7 +36,8 @@ export default function SectionRenderer({ sections }: SectionRendererProps) {
   return (
     <>
       {sections.map((section, idx) => {
-        const Component = componentMap[section.type] || (() => <div>Unknown section: {section.type}</div>);
+        const Component = componentMap[section.type];
+        if (!Component) return null;
         return (
           <section key={section._id || idx}>
             <Component data={section.data || {}} />

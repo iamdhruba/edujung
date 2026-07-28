@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getPage } from '../api';
 import SectionRenderer from '../components/SectionRenderer';
+import PublicErrorState from '../components/PublicErrorState';
 import type { Page } from '../types';
 
 export default function HomePage() {
@@ -8,12 +9,39 @@ export default function HomePage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    getPage('home')
-      .then((p) => setPage(p))
-      .catch(() => setError('Failed to load home page. Run "npm run dev" from the project root and make sure MongoDB is connected.'));
+    Promise.all([getPage('home'), getPage('universities')])
+      .then(([homePage, universitiesPage]) => {
+        const universityItems = universitiesPage.sections
+          .filter(
+            (section) =>
+              section.type === 'universityList' ||
+              section.type === 'universities'
+          )
+          .flatMap((section) =>
+            Array.isArray(section.data?.items) ? section.data.items : []
+          );
+
+        setPage({
+          ...homePage,
+          sections: homePage.sections.map((section) =>
+            section.type === 'universities'
+              ? {
+                  ...section,
+                  data: {
+                    ...section.data,
+                    items: universityItems,
+                  },
+                }
+              : section
+          ),
+        });
+      })
+      .catch(() =>
+        setError('The website content could not be loaded. Please try again later.')
+      );
   }, []);
 
-  if (error) return <div className="py-20 text-center text-red-600">{error}</div>;
+  if (error) return <PublicErrorState message={error} />;
   if (!page) return <div className="py-20 text-center">Loading...</div>;
 
   return <SectionRenderer sections={page.sections} />;

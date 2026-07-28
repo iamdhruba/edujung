@@ -6,9 +6,18 @@ import type { Page } from '../types';
 
 export default function AdminDashboard() {
   const [pages, setPages] = useState<Page[]>([]);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    getPages().then(setPages).catch(() => setPages([]));
+    getPages()
+      .then((loadedPages) => {
+        setPages(loadedPages);
+        setError(false);
+      })
+      .catch(() => {
+        setPages([]);
+        setError(true);
+      });
   }, []);
 
   const visiblePages = pages.filter((page) => page.isVisible).length;
@@ -19,18 +28,30 @@ export default function AdminDashboard() {
       title="Dashboard"
       description="A clear overview of your website administration."
     >
+      {error && (
+        <div className="mb-6 border-l-4 border-red-600 bg-red-50 p-4 text-sm text-red-700">
+          Something went wrong. Dashboard data could not be loaded.
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="border border-gray-200 bg-white p-5">
           <p className="text-sm font-medium text-gray-500">Total pages</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900">{pages.length}</p>
+          <p className="mt-2 text-3xl font-bold text-gray-900">
+            {error ? '—' : pages.length}
+          </p>
         </div>
         <div className="border border-gray-200 bg-white p-5">
           <p className="text-sm font-medium text-gray-500">Published pages</p>
-          <p className="mt-2 text-3xl font-bold text-green-700">{visiblePages}</p>
+          <p className="mt-2 text-3xl font-bold text-green-700">
+            {error ? '—' : visiblePages}
+          </p>
         </div>
         <div className="border border-gray-200 bg-white p-5">
           <p className="text-sm font-medium text-gray-500">Content sections</p>
-          <p className="mt-2 text-3xl font-bold text-gray-900">{sectionCount}</p>
+          <p className="mt-2 text-3xl font-bold text-gray-900">
+            {error ? '—' : sectionCount}
+          </p>
         </div>
       </div>
 
@@ -39,7 +60,7 @@ export default function AdminDashboard() {
           <h2 className="text-lg font-bold text-gray-900">Administration</h2>
           <p className="mt-1 text-sm text-gray-500">Choose exactly what you want to manage.</p>
         </div>
-        <div className="grid gap-4 p-5 md:grid-cols-2">
+        <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
           <Link
             to="/admin/pages"
             className="group border border-gray-200 bg-white p-6 transition hover:border-green-600 hover:bg-green-50"
@@ -55,7 +76,51 @@ export default function AdminDashboard() {
               <span className="text-2xl text-green-700" aria-hidden="true">&rarr;</span>
             </div>
             <p className="mt-6 text-sm font-semibold text-green-700">
-              Manage {pages.length} pages
+              {error ? 'Pages unavailable' : `Manage ${pages.length} pages`}
+            </p>
+          </Link>
+
+          <Link
+            to="/admin/study-abroad"
+            className="group border border-gray-200 bg-white p-6 transition hover:border-green-600 hover:bg-green-50"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-green-600">Destinations</p>
+                <h3 className="mt-2 text-xl font-bold text-gray-900">Study Abroad</h3>
+                <p className="mt-2 text-sm leading-6 text-gray-500">
+                  Add countries, edit destination pages, and manage universities.
+                </p>
+              </div>
+              <span className="text-2xl text-green-700" aria-hidden="true">&rarr;</span>
+            </div>
+            <p className="mt-6 text-sm font-semibold text-green-700">
+              Manage countries and universities
+            </p>
+          </Link>
+
+          <Link
+            to="/admin/users"
+            className="group border border-gray-200 bg-white p-6 transition hover:border-green-600 hover:bg-green-50"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-green-600">
+                  Access
+                </p>
+                <h3 className="mt-2 text-xl font-bold text-gray-900">
+                  User Records
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-gray-500">
+                  Review registered users and update account roles securely.
+                </p>
+              </div>
+              <span className="text-2xl text-green-700" aria-hidden="true">
+                &rarr;
+              </span>
+            </div>
+            <p className="mt-6 text-sm font-semibold text-green-700">
+              Manage user access
             </p>
           </Link>
 

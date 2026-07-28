@@ -15,25 +15,31 @@ export interface SiteSettings {
 interface SettingsContextValue {
   settings: SiteSettings | null;
   loading: boolean;
+  error: boolean;
   refresh: () => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextValue>({
   settings: null,
   loading: true,
+  error: false,
   refresh: async () => {},
 });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const fetchSettings = async () => {
+    setLoading(true);
+    setError(false);
     try {
       const res = await api.get('/settings');
       setSettings(res.data);
     } catch {
       setSettings(null);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -44,7 +50,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <SettingsContext.Provider value={{ settings, loading, refresh: fetchSettings }}>
+    <SettingsContext.Provider
+      value={{ settings, loading, error, refresh: fetchSettings }}
+    >
       {children}
     </SettingsContext.Provider>
   );

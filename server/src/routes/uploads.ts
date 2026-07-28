@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import fs from 'fs';
 import { upload } from '../middleware/upload';
-import { requireAuth } from '../middleware/auth';
+import { requireAdminAuth } from '../middleware/auth';
 import { uploadToCloud, isCloudinaryEnabled } from '../utils/cloudinary';
 import { config } from '../config';
 
@@ -9,7 +9,7 @@ const router = Router();
 
 router.post(
   '/',
-  requireAuth,
+  ...requireAdminAuth,
   (req, res, next) => {
     if (config.isProduction && !isCloudinaryEnabled) {
       return res.status(503).json({

@@ -1,7 +1,13 @@
 import { Link } from 'react-router-dom';
+import { useSettings } from '../../context/SettingsContext';
 
 export default function HeroSection({ data }: { data: Record<string, any> }) {
   const { headline, subheadline, tagline, ctaText, ctaLink, backgroundImage } = data;
+  const { settings } = useSettings();
+  const phoneNumber = settings?.phone?.trim() || '';
+  const dialNumber = phoneNumber.replace(/[^\d+]/g, '');
+  const hasCallableNumber = dialNumber.replace(/\D/g, '').length >= 7;
+
   return (
     <div
       className="relative flex min-h-[calc(100vh-5rem)] items-center justify-center bg-cover bg-center px-4 text-white"
@@ -15,11 +21,19 @@ export default function HeroSection({ data }: { data: Record<string, any> }) {
           {subheadline || 'succeed without limits'}
         </h2>
         <p className="mx-auto mb-8 max-w-2xl text-lg text-gray-200">{tagline}</p>
-        {ctaLink && (
-          <Link to={ctaLink}>
-            <button className="btn-primary text-lg">{ctaText || 'Schedule a Call'}</button>
+        {hasCallableNumber ? (
+          <a
+            href={`tel:${dialNumber}`}
+            aria-label={`Call ${phoneNumber}`}
+            className="btn-primary inline-block text-lg"
+          >
+            {ctaText || 'Schedule a Call'}
+          </a>
+        ) : ctaLink ? (
+          <Link to={ctaLink} className="btn-primary inline-block text-lg">
+            {ctaText || 'Schedule a Call'}
           </Link>
-        )}
+        ) : null}
       </div>
     </div>
   );

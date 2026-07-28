@@ -9,6 +9,9 @@ export interface Page {
   slug: string;
   title: string;
   metaDescription?: string;
+  category?: string;
+  countryName?: string;
+  countryAliases?: string[];
   order: number;
   isVisible: boolean;
   sections: Section[];

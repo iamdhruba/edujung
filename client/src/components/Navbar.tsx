@@ -2,40 +2,30 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import { useStudyAbroad } from '../context/StudyAbroadContext';
+import BrandName from './BrandName';
 
 const navLinks = [
   { to: '/home', label: 'HOME' },
   { to: '/about', label: 'ABOUT' },
-  { to: '/universities', label: 'UNIVERSITIES' },
   { to: '/services', label: 'SERVICES' },
   { to: '/team', label: 'TEAM' },
   { to: '/contact', label: 'CONTACT US' },
 ];
 
-function PhoneIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4 shrink-0"
-    >
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z" />
-    </svg>
-  );
-}
-
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin, logout } = useAuth();
   const { settings } = useSettings();
-  const phone = settings?.phone || '+977-XXXXXXXXXX';
-  const phoneHref = `tel:${phone.replace(/[^\d+]/g, '')}`;
+  const {
+    countries: countryLinks,
+    loading: countriesLoading,
+    error: countriesError,
+  } = useStudyAbroad();
+  const countryPageActive =
+    pathname === '/study-abroad' ||
+    countryLinks.some((link) => pathname === link.to);
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow">
@@ -49,13 +39,73 @@ export default function Navbar() {
             alt={settings?.siteName || 'EduJung Co. Ltd.'}
             className="h-12 w-auto"
           />
-          <span className="hidden text-lg font-bold text-green-900 xl:block">
-            {settings?.siteName || 'EduJung Co. Ltd.'}
-          </span>
+          <BrandName
+            name={settings?.siteName || 'EduJung Co. Ltd.'}
+            className="hidden text-lg font-bold tracking-tight text-green-900 xl:block"
+          />
         </Link>
 
-        <nav className="hidden items-center gap-4 lg:flex xl:gap-6">
-          {navLinks.map((link) => (
+        <nav className="hidden items-center gap-3 lg:flex xl:gap-5">
+          {navLinks.slice(0, 2).map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`text-sm font-semibold uppercase tracking-wide transition hover:text-green-600 ${pathname === link.to ? 'text-green-600' : 'text-gray-700'
+                }`}
+            >
+              {link.label}
+            </Link>
+          ))}
+          <div className="group relative">
+            <Link
+              to="/study-abroad"
+              className={`flex items-center gap-1 text-sm font-semibold uppercase tracking-wide transition hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                countryPageActive ? 'text-green-600' : 'text-gray-700'
+              }`}
+            >
+              Study Abroad
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                className="h-4 w-4"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z"
+                  clipRule="evenodd"
+                />
+              </svg>
+            </Link>
+            <div className="invisible absolute right-0 top-full z-50 mt-3 w-56 border border-gray-200 bg-white py-2 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+              {countriesLoading ? (
+                <p className="px-4 py-2.5 text-sm text-gray-500">Loading...</p>
+              ) : countriesError ? (
+                <p className="px-4 py-2.5 text-sm text-gray-500">
+                  Something went wrong.
+                </p>
+              ) : countryLinks.length === 0 ? (
+                <p className="px-4 py-2.5 text-sm text-gray-500">
+                  No destinations available.
+                </p>
+              ) : (
+                countryLinks.map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-green-50 hover:text-green-700 ${
+                      pathname === link.to
+                        ? 'bg-green-50 text-green-700'
+                        : 'text-gray-700'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))
+              )}
+            </div>
+          </div>
+          {navLinks.slice(2).map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -67,21 +117,22 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <a
-          href={phoneHref}
-          aria-label={`Call ${phone}`}
-          className="hidden shrink-0 items-center gap-2 bg-green-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 lg:inline-flex"
-        >
-          <PhoneIcon />
-          <span>{phone}</span>
-        </a>
-
-        <Link
-          to={isAuthenticated ? '/admin' : '/admin/login'}
-          className="hidden shrink-0 border-2 border-green-600 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-green-700 transition hover:bg-green-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 lg:inline-flex"
-        >
-          {isAuthenticated ? 'Dashboard' : 'Admin Login'}
-        </Link>
+        {isAuthenticated && !isAdmin ? (
+          <button
+            type="button"
+            onClick={logout}
+            className="hidden shrink-0 border-2 border-green-600 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-green-700 transition hover:bg-green-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 lg:inline-flex"
+          >
+            Logout
+          </button>
+        ) : (
+          <Link
+            to={isAdmin ? '/admin' : '/login'}
+            className="hidden shrink-0 border-2 border-green-600 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-green-700 transition hover:bg-green-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 lg:inline-flex"
+          >
+            {isAdmin ? 'Dashboard' : 'Login'}
+          </Link>
+        )}
 
         <button
           type="button"
@@ -118,7 +169,7 @@ export default function Navbar() {
       {open && (
         <div className="border-t border-gray-100 bg-white shadow-lg lg:hidden">
           <div className="container-brand py-4">
-            {navLinks.map((link) => (
+            {navLinks.slice(0, 2).map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
@@ -131,21 +182,78 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <Link
-              to={isAuthenticated ? '/admin' : '/admin/login'}
-              onClick={() => setOpen(false)}
-              className="mt-3 block border-2 border-green-600 px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-green-700 transition hover:bg-green-600 hover:text-white"
-            >
-              {isAuthenticated ? 'Dashboard' : 'Admin Login'}
-            </Link>
-            <a
-              href={phoneHref}
-              aria-label={`Call ${phone}`}
-              className="mt-3 flex w-full items-center justify-center gap-2 bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-900"
-            >
-              <PhoneIcon />
-              <span>{phone}</span>
-            </a>
+            <div className="mt-3 border border-gray-200">
+              <Link
+                to="/study-abroad"
+                onClick={() => setOpen(false)}
+                className={`block border-b border-gray-200 px-3 py-2 text-xs font-bold uppercase tracking-wider ${
+                  pathname === '/study-abroad'
+                    ? 'bg-green-100 text-green-900'
+                    : 'bg-gray-50 text-green-800'
+                }`}
+              >
+                Study Abroad
+              </Link>
+              {countriesLoading ? (
+                <p className="px-3 py-2.5 text-sm text-gray-500">Loading...</p>
+              ) : countriesError ? (
+                <p className="px-3 py-2.5 text-sm text-gray-500">
+                  Something went wrong.
+                </p>
+              ) : countryLinks.length === 0 ? (
+                <p className="px-3 py-2.5 text-sm text-gray-500">
+                  No destinations available.
+                </p>
+              ) : (
+                countryLinks.map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setOpen(false)}
+                    className={`block px-3 py-2.5 text-sm font-semibold ${
+                      pathname === link.to
+                        ? 'bg-green-100 text-green-900'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-green-600'
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                ))
+              )}
+            </div>
+            {navLinks.slice(2).map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setOpen(false)}
+                className={`block px-3 py-2.5 text-sm font-semibold uppercase ${pathname === link.to
+                  ? 'bg-green-100 text-green-900'
+                  : 'text-gray-700 hover:bg-gray-50 hover:text-green-600'
+                  }`}
+              >
+                {link.label}
+              </Link>
+            ))}
+            {isAuthenticated && !isAdmin ? (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  setOpen(false);
+                }}
+                className="mt-3 block w-full border-2 border-green-600 px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-green-700 transition hover:bg-green-600 hover:text-white"
+              >
+                Logout
+              </button>
+            ) : (
+              <Link
+                to={isAdmin ? '/admin' : '/login'}
+                onClick={() => setOpen(false)}
+                className="mt-3 block border-2 border-green-600 px-4 py-3 text-center text-sm font-semibold uppercase tracking-wide text-green-700 transition hover:bg-green-600 hover:text-white"
+              >
+                {isAdmin ? 'Dashboard' : 'Login'}
+              </Link>
+            )}
           </div>
         </div>
       )}

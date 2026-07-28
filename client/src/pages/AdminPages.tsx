@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getPages } from '../api';
 import AdminLayout from '../components/admin/AdminLayout';
+import { isStudyAbroadPage } from '../constants/navigation';
 import type { Page } from '../types';
 
 export default function AdminPages() {
@@ -12,9 +13,13 @@ export default function AdminPages() {
   useEffect(() => {
     getPages()
       .then(setPages)
-      .catch(() => setError('Pages could not be loaded. Please refresh and try again.'))
+      .catch(() =>
+        setError('Something went wrong. Pages could not be loaded.')
+      )
       .finally(() => setLoading(false));
   }, []);
+
+  const regularPages = pages.filter((page) => !isStudyAbroadPage(page));
 
   return (
     <AdminLayout
@@ -35,14 +40,14 @@ export default function AdminPages() {
           </div>
         )}
 
-        {loading ? (
+        {!error && (loading ? (
           <div className="p-10 text-center text-sm text-gray-500">Loading pages...</div>
-        ) : pages.length === 0 ? (
+        ) : regularPages.length === 0 ? (
           <div className="p-10 text-center text-sm text-gray-500">No pages are available.</div>
         ) : (
           <>
             <div className="divide-y divide-gray-200 md:hidden">
-              {pages.map((page) => (
+              {regularPages.map((page) => (
                 <article key={page._id || page.slug} className="p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -76,7 +81,7 @@ export default function AdminPages() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {pages.map((page) => (
+                  {regularPages.map((page) => (
                     <tr key={page._id || page.slug} className="hover:bg-gray-50">
                       <td className="px-5 py-4 font-semibold text-gray-900">{page.title}</td>
                       <td className="px-5 py-4 text-gray-500">/{page.slug}</td>
@@ -100,7 +105,7 @@ export default function AdminPages() {
               </table>
             </div>
           </>
-        )}
+        ))}
       </section>
     </AdminLayout>
   );

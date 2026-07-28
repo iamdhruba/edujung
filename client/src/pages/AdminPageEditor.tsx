@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { getPage, savePage, uploadImage } from '../api';
 import AdminLayout from '../components/admin/AdminLayout';
 import VisualFieldEditor from '../components/admin/VisualFieldEditor';
+import { useStudyAbroad } from '../context/StudyAbroadContext';
 import type { Page, Section } from '../types';
 
 const sectionTemplates: Record<string, Record<string, any>> = {
@@ -74,8 +75,46 @@ function sectionName(type: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function countrySectionName(
+  sectionType: string,
+  countryName?: string
+) {
+  const country = countryName || 'this country';
+  if (sectionType === 'pageHero') return 'Country hero';
+  if (sectionType === 'richText') return `Why ${country} introduction`;
+  if (sectionType === 'features') return `Why ${country} benefit cards`;
+  return sectionName(sectionType);
+}
+
+function addTeamImageFields(page: Page): Page {
+  if (page.slug !== 'team') return page;
+
+  return {
+    ...page,
+    sections: page.sections.map((section) => {
+      if (section.type !== 'features' || !Array.isArray(section.data?.items)) {
+        return section;
+      }
+
+      return {
+        ...section,
+        data: {
+          ...section.data,
+          items: section.data.items.map((item: Record<string, any>) => ({
+            image: '',
+            ...item,
+          })),
+        },
+      };
+    }),
+  };
+}
+
 export default function AdminPageEditor() {
   const { id } = useParams<{ id: string }>();
+  const { pathname } = useLocation();
+  const { refresh: refreshCountries } = useStudyAbroad();
+  const studyAbroadEditor = pathname.startsWith('/admin/study-abroad/edit/');
   const [page, setPage] = useState<Page | null>(null);
   const [newSectionType, setNewSectionType] = useState('hero');
   const [message, setMessage] = useState('');
@@ -85,12 +124,29 @@ export default function AdminPageEditor() {
   useEffect(() => {
     if (!id) return;
     getPage(id)
-      .then(setPage)
+      .then((loadedPage) => {
+        const preparedPage = studyAbroadEditor
+          ? {
+              ...loadedPage,
+              category: 'study-abroad',
+              countryName:
+                loadedPage.countryName ||
+                loadedPage.title.replace(/^Study in\s+/i, ''),
+              countryAliases: loadedPage.countryAliases?.length
+                ? loadedPage.countryAliases
+                : [
+                    loadedPage.countryName ||
+                      loadedPage.title.replace(/^Study in\s+/i, ''),
+                  ],
+            }
+          : loadedPage;
+        setPage(addTeamImageFields(preparedPage));
+      })
       .catch(() => {
         setMessageType('error');
         setMessage('This page could not be loaded.');
       });
-  }, [id]);
+  }, [id, studyAbroadEditor]);
 
   const changeSection = (index: number, nextSection: Section) => {
     if (!page) return;
@@ -150,11 +206,17 @@ export default function AdminPageEditor() {
         title: page.title,
         slug: page.slug,
         metaDescription: page.metaDescription,
+        category: page.category,
+        countryName: page.countryName,
+        countryAliases: page.countryAliases,
         order: page.order,
         isVisible: page.isVisible,
         sections: page.sections,
       });
-      setPage(saved);
+      setPage(addTeamImageFields(saved));
+      if (saved.category === 'study-abroad') {
+        await refreshCountries();
+      }
       setMessageType('success');
       setMessage('Page saved successfully.');
     } catch {
@@ -182,7 +244,7 @@ export default function AdminPageEditor() {
       actions={
         <>
           <Link
-            to="/admin/pages"
+            to={studyAbroadEditor ? '/admin/study-abroad' : '/admin/pages'}
             className="hidden border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:block"
           >
             Back
@@ -238,6 +300,40 @@ export default function AdminPageEditor() {
               className="w-full border border-gray-300 px-3 py-2 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
             />
           </label>
+          {page.category === 'study-abroad' && (
+            <>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-gray-700">
+                  Country name
+                </span>
+                <input
+                  value={page.countryName || ''}
+                  onChange={(event) => setPage({ ...page, countryName: event.target.value })}
+                  className="w-full border border-gray-300 px-3 py-2 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
+                  placeholder="United Kingdom"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-gray-700">
+                  Matching country names
+                </span>
+                <input
+                  value={(page.countryAliases || []).join(', ')}
+                  onChange={(event) =>
+                    setPage({
+                      ...page,
+                      countryAliases: event.target.value
+                        .split(',')
+                        .map((alias) => alias.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                  className="w-full border border-gray-300 px-3 py-2 focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
+                  placeholder="UK, United Kingdom"
+                />
+              </label>
+            </>
+          )}
           <label className="flex items-center justify-between border border-gray-200 px-4 py-3">
             <span>
               <span className="block text-sm font-semibold text-gray-700">Published</span>
@@ -266,7 +362,11 @@ export default function AdminPageEditor() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-gray-900">Content sections</h2>
-            <p className="mt-1 text-sm text-gray-500">Expand a section to edit its content and images.</p>
+            <p className="mt-1 text-sm text-gray-500">
+              {studyAbroadEditor
+                ? 'Public page order: country hero, universities, then the country introduction and benefit cards.'
+                : 'Expand a section to edit its content and images.'}
+            </p>
           </div>
           <div className="flex">
             <select
@@ -289,14 +389,27 @@ export default function AdminPageEditor() {
         </div>
 
         <div className="space-y-4">
-          {page.sections.map((section, index) => (
+          {page.sections.map((section, index) => {
+            const syncedUniversitySection =
+              page.slug === 'home' && section.type === 'universities';
+            const editableData = syncedUniversitySection
+              ? Object.fromEntries(
+                  Object.entries(section.data).filter(([key]) => key !== 'items')
+                )
+              : section.data;
+
+            return (
             <details key={section._id || `${section.type}-${index}`} open={index === 0} className="border border-gray-200 bg-white">
               <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
                 <span className="flex h-8 w-8 items-center justify-center bg-green-50 text-sm font-bold text-green-700">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-bold text-gray-900">{sectionName(section.type)}</h3>
+                  <h3 className="font-bold text-gray-900">
+                    {studyAbroadEditor
+                      ? countrySectionName(section.type, page.countryName)
+                      : sectionName(section.type)}
+                  </h3>
                   <p className="text-xs text-gray-500">Click to expand or collapse</p>
                 </div>
                 <div className="flex items-center gap-1" onClick={(event) => event.preventDefault()}>
@@ -328,15 +441,29 @@ export default function AdminPageEditor() {
                 </div>
               </summary>
               <div className="border-t border-gray-200 bg-gray-50 p-5">
+                {syncedUniversitySection && (
+                  <div className="mb-5 border-l-4 border-green-600 bg-green-50 p-4 text-sm text-green-800">
+                    University cards are synced automatically from Study Abroad.
+                    Manage them from each country&apos;s Universities page.
+                  </div>
+                )}
                 <VisualFieldEditor
                   label=""
-                  value={section.data}
-                  onChange={(data) => changeSection(index, { ...section, data })}
+                  value={editableData}
+                  onChange={(data) =>
+                    changeSection(index, {
+                      ...section,
+                      data: syncedUniversitySection
+                        ? { ...section.data, ...data }
+                        : data,
+                    })
+                  }
                   onUpload={handleUpload}
                 />
               </div>
             </details>
-          ))}
+            );
+          })}
         </div>
       </section>
 
