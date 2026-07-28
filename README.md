@@ -89,6 +89,7 @@ Enter these values when Render asks for environment variables:
 ```dotenv
 MONGODB_URI=mongodb+srv://USER:PASSWORD@HOST/?retryWrites=true&w=majority
 CORS_ORIGIN=https://your-vercel-project.vercel.app
+FRONTEND_URL=https://your-vercel-project.vercel.app
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=use-a-strong-password
 CLOUDINARY_CLOUD_NAME=your-cloud-name

@@ -20,6 +20,11 @@ const corsOrigins = (process.env.CORS_ORIGIN || '')
   .split(',')
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
+const frontendUrl = (
+  process.env.FRONTEND_URL ||
+  corsOrigins[0] ||
+  ''
+).replace(/\/$/, '');
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT must be a valid number between 1 and 65535');
@@ -45,6 +50,10 @@ if (isProduction && corsOrigins.length === 0) {
   );
 }
 
+if (frontendUrl && !/^https?:\/\//.test(frontendUrl)) {
+  throw new Error('FRONTEND_URL must start with http:// or https://');
+}
+
 export const config = {
   nodeEnv,
   isProduction,
@@ -53,6 +62,7 @@ export const config = {
   mongodbDb: process.env.MONGODB_DB || 'edujung',
   jwtSecret,
   corsOrigins,
+  frontendUrl,
   uploadsDir: path.join(serverRoot, 'uploads'),
   clientDistDir: path.resolve(serverRoot, '..', 'client', 'dist'),
   adminEmail: process.env.ADMIN_EMAIL || 'admin@edujung.com',

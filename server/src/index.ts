@@ -36,6 +36,17 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use('/uploads', express.static(config.uploadsDir));
 
+app.get('/', (_req, res) => {
+  if (config.frontendUrl) {
+    res.redirect(302, config.frontendUrl);
+    return;
+  }
+  res.json({
+    service: 'EduJung API',
+    health: '/api/health',
+  });
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/pages', pagesRoutes);
 app.use('/api/uploads', uploadsRoutes);
