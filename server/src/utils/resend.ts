@@ -19,15 +19,24 @@ export async function sendContactEmail({
   const text = `New contact form submission\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\nSubject: ${subject || 'N/A'}\n\nMessage:\n${message}`;
 
   if (!resend) {
-    console.log('Resend not configured; email not sent:\n', text);
-    return { id: 'logged-only' };
+    throw new Error('RESEND_API_KEY is not configured');
   }
 
-  const result = await resend.emails.send({
+  const { data, error } = await resend.emails.send({
     from: config.resendFromEmail,
     to: config.resendToEmail,
+    replyTo: email,
     subject: subject ? `Contact: ${subject}` : 'New contact form submission',
     text,
   });
-  return result;
+
+  if (error) {
+    throw new Error(`Resend rejected the email: ${error.message}`);
+  }
+
+  if (!data) {
+    throw new Error('Resend did not return an email ID');
+  }
+
+  return data;
 }

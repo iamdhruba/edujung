@@ -13,13 +13,16 @@ router.post('/', async (req, res) => {
     const submission = new ContactSubmission({ name, email, phone, subject, message });
     await submission.save();
 
+    let emailSent = false;
     try {
       await sendContactEmail({ name, email, phone, subject, message });
+      emailSent = true;
     } catch (emailErr) {
-      console.error('Resend email failed', emailErr);
+      const message = emailErr instanceof Error ? emailErr.message : String(emailErr);
+      console.error('Resend email failed:', message);
     }
 
-    res.status(201).json({ success: true, submission });
+    res.status(201).json({ success: true, emailSent, submission });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
