@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { useStudyAbroad } from '../context/StudyAbroadContext';
+import { prefetchPage } from '../api';
 import BrandName from './BrandName';
 
 const navLinks = [
@@ -26,12 +27,25 @@ export default function Navbar() {
   const countryPageActive =
     pathname === '/study-abroad' ||
     countryLinks.some((link) => pathname === link.to);
+  const prefetchRoute = (to: string) => {
+    const slug = to.replace(/^\//, '');
+    if (!slug || slug === 'study-abroad' || slug === 'login') return;
+    prefetchPage(slug);
+    if (
+      slug === 'home' ||
+      countryLinks.some((country) => country.slug === slug)
+    ) {
+      prefetchPage('universities');
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow">
       <div className="container-brand flex h-20 items-center justify-between">
         <Link
           to="/home"
+          onPointerEnter={() => prefetchRoute('/home')}
+          onFocus={() => prefetchRoute('/home')}
           className="flex shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
         >
           <img
@@ -50,6 +64,8 @@ export default function Navbar() {
             <Link
               key={link.to}
               to={link.to}
+              onPointerEnter={() => prefetchRoute(link.to)}
+              onFocus={() => prefetchRoute(link.to)}
               className={`text-sm font-semibold uppercase tracking-wide transition hover:text-green-600 ${pathname === link.to ? 'text-green-600' : 'text-gray-700'
                 }`}
             >
@@ -93,6 +109,8 @@ export default function Navbar() {
                   <Link
                     key={link.to}
                     to={link.to}
+                    onPointerEnter={() => prefetchRoute(link.to)}
+                    onFocus={() => prefetchRoute(link.to)}
                     className={`block px-4 py-2.5 text-sm font-semibold transition hover:bg-green-50 hover:text-green-700 ${
                       pathname === link.to
                         ? 'bg-green-50 text-green-700'
@@ -109,6 +127,8 @@ export default function Navbar() {
             <Link
               key={link.to}
               to={link.to}
+              onPointerEnter={() => prefetchRoute(link.to)}
+              onFocus={() => prefetchRoute(link.to)}
               className={`text-sm font-semibold uppercase tracking-wide transition hover:text-green-600 ${pathname === link.to ? 'text-green-600' : 'text-gray-700'
                 }`}
             >

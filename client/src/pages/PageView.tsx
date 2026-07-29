@@ -1,18 +1,38 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { getPage } from '../api';
+import { getPage, peekPage } from '../api';
 import SectionRenderer from '../components/SectionRenderer';
 import UniversityListSection from '../components/sections/UniversityListSection';
 import PublicErrorState from '../components/PublicErrorState';
 import { useStudyAbroad } from '../context/StudyAbroadContext';
 import type { Page } from '../types';
 
+function getUniversityItems(page?: Page) {
+  if (!page) return [];
+  return page.sections
+    .filter(
+      (section) =>
+        section.type === 'universityList' ||
+        section.type === 'universities'
+    )
+    .flatMap((section) =>
+      Array.isArray(section.data?.items) ? section.data.items : []
+    );
+}
+
 export default function PageView({ slug: propSlug }: { slug?: string }) {
   const { slug: paramSlug } = useParams<{ slug: string }>();
   const slug = propSlug || paramSlug;
-  const [page, setPage] = useState<Page | null>(null);
-  const [universities, setUniversities] = useState<Record<string, any>[]>([]);
-  const [universitiesLoaded, setUniversitiesLoaded] = useState(false);
+  const [page, setPage] = useState<Page | null>(() =>
+    slug ? peekPage(slug) || null : null
+  );
+  const cachedUniversitiesPage = peekPage('universities');
+  const [universities, setUniversities] = useState<Record<string, any>[]>(() =>
+    getUniversityItems(cachedUniversitiesPage)
+  );
+  const [universitiesLoaded, setUniversitiesLoaded] = useState(
+    Boolean(cachedUniversitiesPage)
+  );
   const [universitiesError, setUniversitiesError] = useState(false);
   const [error, setError] = useState('');
   const {
@@ -21,47 +41,65 @@ export default function PageView({ slug: propSlug }: { slug?: string }) {
     error: countriesError,
   } = useStudyAbroad();
   const selectedCountry = countryLinks.find((country) => country.slug === slug);
+  const currentPage =
+    page?.slug === slug ? page : slug ? peekPage(slug) || null : null;
 
   useEffect(() => {
     if (!slug) return;
+    let active = true;
     setError('');
-    setPage(null);
     getPage(slug)
-      .then((p) => setPage(p))
-      .catch(() =>
-        setError('This page could not be loaded. Please try again later.')
-      );
+      .then((p) => {
+        if (active) setPage(p);
+      })
+      .catch(() => {
+        if (active && !peekPage(slug)) {
+          setError('This page could not be loaded. Please try again later.');
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   useEffect(() => {
     if (!selectedCountry) {
-      setUniversities([]);
-      setUniversitiesLoaded(false);
       setUniversitiesError(false);
       return;
     }
 
-    setUniversitiesLoaded(false);
+    let active = true;
+    const cachedPage = peekPage('universities');
+    if (cachedPage) {
+      setUniversities(getUniversityItems(cachedPage));
+      setUniversitiesLoaded(true);
+    } else {
+      setUniversitiesLoaded(false);
+    }
     setUniversitiesError(false);
     getPage('universities')
       .then((universitiesPage) => {
-        const items = universitiesPage.sections
-          .filter((section) => section.type === 'universityList' || section.type === 'universities')
-          .flatMap((section) => Array.isArray(section.data?.items) ? section.data.items : []);
-        setUniversities(items);
+        if (active) setUniversities(getUniversityItems(universitiesPage));
       })
       .catch(() => {
-        setUniversities([]);
-        setUniversitiesError(true);
+        if (active && !cachedPage) {
+          setUniversities([]);
+          setUniversitiesError(true);
+        }
       })
-      .finally(() => setUniversitiesLoaded(true));
+      .finally(() => {
+        if (active) setUniversitiesLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedCountry?.slug]);
 
   if (error) return <PublicErrorState message={error} />;
-  if (!page) return <div className="py-20 text-center">Loading...</div>;
+  if (!currentPage) return <div className="py-20 text-center">Loading...</div>;
 
   const isCountryPage =
-    page.category === 'study-abroad' || Boolean(selectedCountry);
+    currentPage.category === 'study-abroad' || Boolean(selectedCountry);
   if (isCountryPage && countriesLoading) {
     return <div className="py-20 text-center">Loading...</div>;
   }
@@ -72,11 +110,11 @@ export default function PageView({ slug: propSlug }: { slug?: string }) {
   }
 
   if (!selectedCountry) {
-    return <SectionRenderer sections={page.sections} />;
+    return <SectionRenderer sections={currentPage.sections} />;
   }
 
-  const heroSections = page.sections.filter((section) => section.type === 'pageHero');
-  const contentSections = page.sections.filter((section) => section.type !== 'pageHero');
+  const heroSections = currentPage.sections.filter((section) => section.type === 'pageHero');
+  const contentSections = currentPage.sections.filter((section) => section.type !== 'pageHero');
   const countryIntroduction = contentSections.find(
     (section) => section.type === 'richText'
   );

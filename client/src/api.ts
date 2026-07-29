@@ -25,6 +25,37 @@ const api = axios.create({
   },
 });
 
+const PUBLIC_CACHE_TTL = 5 * 60 * 1000;
+
+interface CacheEntry<T> {
+  data: T;
+  cachedAt: number;
+}
+
+const pageCache = new Map<string, CacheEntry<Page>>();
+const pageRequests = new Map<string, Promise<Page>>();
+let pagesCache: CacheEntry<Page[]> | null = null;
+let pagesRequest: Promise<Page[]> | null = null;
+
+function isFresh(cachedAt: number) {
+  return Date.now() - cachedAt < PUBLIC_CACHE_TTL;
+}
+
+function cachePage(page: Page, cachedAt = Date.now()) {
+  // Remove an old slug if an editor renamed an existing page.
+  for (const [slug, cached] of pageCache) {
+    if (slug !== page.slug && page._id && cached.data._id === page._id) {
+      pageCache.delete(slug);
+      break;
+    }
+  }
+  pageCache.set(page.slug, { data: page, cachedAt });
+}
+
+function invalidatePageList() {
+  pagesCache = null;
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('edujung_token');
   if (token) {
@@ -56,28 +87,104 @@ api.interceptors.response.use(
   }
 );
 
-export async function getPages(): Promise<Page[]> {
-  const res = await api.get('/pages');
-  return res.data;
+export function peekPages(): Page[] | undefined {
+  return pagesCache?.data;
 }
 
-export async function getPage(slug: string): Promise<Page> {
-  const res = await api.get(`/pages/${slug}`);
-  return res.data;
+export function peekPage(slug: string): Page | undefined {
+  return pageCache.get(slug)?.data;
+}
+
+export async function getPages(options: { force?: boolean } = {}): Promise<Page[]> {
+  if (!options.force && pagesCache && isFresh(pagesCache.cachedAt)) {
+    return pagesCache.data;
+  }
+  if (!options.force && pagesRequest) {
+    return pagesRequest;
+  }
+
+  const request = api.get<Page[]>('/pages').then((res) => {
+    const cachedAt = Date.now();
+    const pages = res.data;
+    pagesCache = { data: pages, cachedAt };
+    pages.forEach((page) => cachePage(page, cachedAt));
+    return pages;
+  });
+
+  pagesRequest = request;
+  try {
+    return await request;
+  } finally {
+    if (pagesRequest === request) {
+      pagesRequest = null;
+    }
+  }
+}
+
+export async function getPage(
+  slug: string,
+  options: { force?: boolean } = {}
+): Promise<Page> {
+  const cached = pageCache.get(slug);
+  if (!options.force && cached && isFresh(cached.cachedAt)) {
+    return cached.data;
+  }
+  if (!options.force && pageRequests.has(slug)) {
+    return pageRequests.get(slug)!;
+  }
+
+  // The app warms the page list at startup. Reuse that request so route
+  // navigation does not issue a second request for the same content.
+  if (!options.force && pagesRequest) {
+    const pages = await pagesRequest;
+    const page = pages.find((candidate) => candidate.slug === slug);
+    if (page) return page;
+  }
+
+  const request = api.get<Page>(`/pages/${slug}`).then((res) => {
+    cachePage(res.data);
+    return res.data;
+  });
+
+  pageRequests.set(slug, request);
+  try {
+    return await request;
+  } finally {
+    if (pageRequests.get(slug) === request) {
+      pageRequests.delete(slug);
+    }
+  }
+}
+
+export function prefetchPage(slug: string): void {
+  void getPage(slug).catch(() => {
+    // Prefetching is opportunistic; the destination renders its own error UI.
+  });
 }
 
 export async function savePage(id: string, page: Partial<Page>): Promise<Page> {
   const res = await api.put(`/pages/${id}`, page);
+  cachePage(res.data);
+  invalidatePageList();
   return res.data;
 }
 
 export async function createPage(page: Partial<Page>): Promise<Page> {
   const res = await api.post('/pages', page);
+  cachePage(res.data);
+  invalidatePageList();
   return res.data;
 }
 
 export async function deletePage(id: string): Promise<void> {
   await api.delete(`/pages/${id}`);
+  for (const [slug, cached] of pageCache) {
+    if (cached.data._id === id) {
+      pageCache.delete(slug);
+      break;
+    }
+  }
+  invalidatePageList();
 }
 
 export async function loginAccount(email: string, password: string) {

@@ -2,10 +2,11 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import HomePage from './pages/HomePage';
+import PageView from './pages/PageView';
+import StudyAbroadPage from './pages/StudyAbroadPage';
+import NotFoundPage from './pages/NotFoundPage';
 import { useAuth } from './context/AuthContext';
 
-const PageView = lazy(() => import('./pages/PageView'));
-const StudyAbroadPage = lazy(() => import('./pages/StudyAbroadPage'));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const SignupPage = lazy(() => import('./pages/SignupPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
@@ -19,7 +20,6 @@ const AdminCountryUniversities = lazy(
 );
 const AdminSettings = lazy(() => import('./pages/AdminSettings'));
 const AdminUsers = lazy(() => import('./pages/AdminUsers'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PrivateAdmin({ children }: { children: JSX.Element }) {
   const { isAuthenticated, isAdmin, isLoading } = useAuth();

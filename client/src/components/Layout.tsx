@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
@@ -6,7 +6,8 @@ import Footer from './Footer';
 export default function Layout() {
   const { pathname } = useLocation();
 
-  useEffect(() => {
+  // Reset before the browser paints the next route to avoid a visible scroll jump.
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname]);
 
